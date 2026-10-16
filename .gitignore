@@ -1,0 +1,46 @@
+# Binaries and build artifacts
+bin/
+dist/
+*.o
+*.a
+*.so
+app/sample-app
+
+# Secrets, keys, and tokens
+.env
+*.env
+*.key
+*.pem
+*.crt
+*.cert
+*.p12
+*.pfx
+cosign.key
+id_rsa*
+id_ed25519*
+secrets/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# Kubernetes / Kind
+kubeconfig*
+*.kubeconfig
+kind-kubeconfig*
+
+# Test and temporary directories
+tmp/
+*.tmp
+*.log
+coverage.out
+test-output/
+# Throwaway git repo used by the GitOps demo
+.demo/
+
+
+# macOS / OS metadata
+.DS_Store
+Thumbs.db

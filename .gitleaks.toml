@@ -1,0 +1,17 @@
+title = "Gitleaks configuration for GitOps Vault Golden Path"
+
+[allowlist]
+description = "Allowlist documented non-secret dev/demo fixtures and placeholder values"
+stopwords = [
+    "root",
+    "pgpassword",
+    "vault_admin_pw",
+]
+paths = [
+    '''deployments/.*''',
+    '''golden-path-template/.*''',
+    '''examples/.*''',
+    '''scripts/.*''',
+    '''docs/.*''',
+    '''app/main_test\.go''',
+]
