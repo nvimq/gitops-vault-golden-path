@@ -156,7 +156,8 @@ make clean
 ```text
 .
 ├── .editorconfig                       # Indentation and whitespace standards across file types
-├── .github/workflows/ci.yml            # GitHub Actions CI workflow running lint and offline tests
+├── .github/actions/setup-tools/        # Composite action that installs Go, Python and linters for CI
+├── .github/workflows/ci.yml            # CI: lint and offline tests on push and pull request; kind, ArgoCD and Vault demo only on manual dispatch
 ├── .gitignore                          # Exclusions for build artifacts, temp files, and .demo/
 ├── .gitleaks.toml                      # Gitleaks rule configuration
 ├── .hadolint.yaml                      # Hadolint Dockerfile linter configuration

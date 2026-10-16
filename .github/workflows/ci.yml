@@ -5,10 +5,14 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   lint-and-test:
-    name: Lint & Offline Tests
+    name: Lint and offline tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -16,44 +20,34 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.24'
-          cache-dependency-path: app/go.sum
+      - name: Set up tools
+        uses: ./.github/actions/setup-tools
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Install dependencies and linters
-        run: |
-          pip install pyyaml yamllint
-
-          # Install kubeconform
-          KUBECONFORM_VER="v0.8.0"
-          curl -sSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VER}/kubeconform-linux-amd64.tar.gz" | sudo tar -xz -C /usr/local/bin kubeconform
-
-          # Install hadolint
-          HADOLINT_VER="v2.12.0"
-          sudo curl -sSL -o /usr/local/bin/hadolint "https://github.com/hadolint/hadolint/releases/download/${HADOLINT_VER}/hadolint-Linux-x86_64"
-          sudo chmod +x /usr/local/bin/hadolint
-
-          # Install actionlint
-          curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash
-          sudo mv actionlint /usr/local/bin/actionlint
-
-          # Install golangci-lint
-          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b "$(go env GOPATH)/bin" v1.64.6
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-
-          # Install gitleaks
-          GITLEAKS_VER="8.24.0"
-          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VER}/gitleaks_${GITLEAKS_VER}_linux_x64.tar.gz" | sudo tar -xz -C /usr/local/bin gitleaks
-
-      - name: Run Makefile lint target
+      - name: Lint
         run: make lint
 
-      - name: Run Makefile test target
+      - name: Offline tests
         run: make test
+
+  # Heavy demo: kind, ArgoCD, Vault and Postgres. Runs only when started manually.
+  demo:
+    name: Kind, ArgoCD and Vault demo (manual)
+    if: github.event_name == 'workflow_dispatch'
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up tools
+        uses: ./.github/actions/setup-tools
+
+      - name: Run demo
+        run: make demo
+
+      - name: Clean up cluster
+        if: always()
+        run: make clean
