@@ -1,0 +1,106 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault-config-script
+  namespace: vault
+  labels:
+    app.kubernetes.io/name: vault-config
+    app.kubernetes.io/part-of: gitops-vault
+data:
+  configure.sh: |
+    #!/bin/sh
+    set -eu
+
+    echo "==> [vault-config] Starting Vault configuration Job..."
+    export VAULT_ADDR="http://vault.vault.svc.cluster.local:8200"
+    export VAULT_TOKEN="root"
+
+    echo "==> [vault-config] Waiting for Vault to be ready..."
+    until vault status >/dev/null 2>&1; do
+      echo "[vault-config] Waiting for Vault API..."
+      sleep 2
+    done
+    echo "==> [vault-config] Vault is ready and unsealed."
+
+    echo "==> [vault-config] Waiting for Postgres to be reachable on port 5432..."
+    until nc -z postgres.postgres.svc.cluster.local 5432; do
+      echo "[vault-config] Waiting for Postgres connection..."
+      sleep 2
+    done
+    echo "==> [vault-config] Postgres is reachable."
+
+    echo "==> [vault-config] Configuring Kubernetes auth method..."
+    vault auth enable kubernetes 2>/dev/null || true
+    vault write auth/kubernetes/config \
+      kubernetes_host="https://kubernetes.default.svc:443"
+
+    echo "==> [vault-config] Enabling Database secrets engine..."
+    vault secrets enable database 2>/dev/null || true
+
+    echo "==> [vault-config] Configuring PostgreSQL connection in Vault..."
+    vault write database/config/postgresql \
+      plugin_name="postgresql-database-plugin" \
+      allowed_roles="app-role" \
+      connection_url="postgresql://{{username}}:{{password}}@postgres.postgres.svc.cluster.local:5432/appdb?sslmode=disable" \
+      username="postgres" \
+      password="pgpassword"
+
+    echo "==> [vault-config] Configuring dynamic database role 'app-role' with 60s TTL..."
+    vault write database/roles/app-role \
+      db_name="postgresql" \
+      creation_statements="CREATE ROLE \"{{name}}\" WITH LOGIN PASSWORD '{{password}}' VALID UNTIL '{{expiration}}'; GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO \"{{name}}\";" \
+      default_ttl="1m" \
+      max_ttl="5m"
+
+    echo "==> [vault-config] Writing sample-app policy..."
+    vault policy write sample-app - <<'EOF'
+    path "database/creds/app-role" {
+      capabilities = ["read"]
+    }
+    EOF
+
+    echo "==> [vault-config] Binding ServiceAccount 'sample-app' in namespace 'apps' to policy..."
+    vault write auth/kubernetes/role/sample-app \
+      bound_service_account_names="sample-app" \
+      bound_service_account_namespaces="apps" \
+      policies="sample-app" \
+      ttl="1h"
+
+    echo "==> [vault-config] Vault successfully configured for dynamic PostgreSQL credentials!"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vault-config
+  namespace: vault
+  labels:
+    app.kubernetes.io/name: vault-config
+    app.kubernetes.io/part-of: gitops-vault
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vault-config
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: vault-config
+          image: hashicorp/vault:1.15.6
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "/scripts/configure.sh"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          volumeMounts:
+            - name: script-vol
+              mountPath: /scripts
+      volumes:
+        - name: script-vol
+          configMap:
+            name: vault-config-script
+            defaultMode: 0755
