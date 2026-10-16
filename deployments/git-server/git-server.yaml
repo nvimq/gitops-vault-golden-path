@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git-server
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: git-server
+    app.kubernetes.io/part-of: gitops-vault
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: git-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: git-server
+    spec:
+      containers:
+        - name: git-server
+          image: git-server:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: git
+              containerPort: 9418
+          readinessProbe:
+            tcpSocket:
+              port: 9418
+            initialDelaySeconds: 2
+            periodSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: 9418
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          volumeMounts:
+            - name: git-storage
+              mountPath: /git
+      volumes:
+        - name: git-storage
+          emptyDir:
+            sizeLimit: 500Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git-server
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: git-server
+    app.kubernetes.io/part-of: gitops-vault
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: git-server
+  ports:
+    - name: git
+      port: 9418
+      targetPort: 9418
+      nodePort: 30418
