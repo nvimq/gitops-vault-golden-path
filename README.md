@@ -211,6 +211,8 @@ make clean
 
 ## STATUS
 
+The commit history was rebuilt into cohesive logical commits on `main`. The original pre-cleanup git history is permanently preserved in branch `backup/pre-cleanup`.
+
 | Command | Result | Date |
 |---|---|---|
 | `make clean` | Success (cluster deleted, local temporary state removed) | 2026-10-17 |
