@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: "order-service"
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/name: "order-service"
+    app.kubernetes.io/part-of: gitops-vault
+spec:
+  project: default
+  source:
+    repoURL: "git://git-server.argocd.svc.cluster.local:9418/repo.git"
+    targetRevision: HEAD
+    path: "deployments/order-service"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: "apps"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

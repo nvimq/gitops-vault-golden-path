@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: "{{SERVICE_NAME}}"
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/name: "{{SERVICE_NAME}}"
+    app.kubernetes.io/part-of: gitops-vault
+spec:
+  project: default
+  source:
+    repoURL: "{{GIT_REPO_URL}}"
+    targetRevision: HEAD
+    path: "deployments/{{SERVICE_NAME}}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: "{{NAMESPACE}}"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
