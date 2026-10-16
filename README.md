@@ -1,6 +1,6 @@
 # GitOps Vault Golden Path
 
-> Reference implementation, not client code. Built with an AI assistant, reviewed by the author.
+> Reference implementation, not client code.
 
 This repository demonstrates declarative GitOps delivery and ephemeral secret management on local Kubernetes by combining ArgoCD App-of-Apps, HashiCorp Vault dynamic database credentials, and automated self-healing rollback.
 
@@ -240,4 +240,4 @@ The commit history was rebuilt into cohesive logical commits on `main`. The orig
 
 [MIT](LICENSE)
 
-Reference implementation, not client code. Built with an AI assistant, reviewed by the author.
+Reference implementation, not client code.
