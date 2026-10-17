@@ -78,7 +78,13 @@ Validate all required tools, linters, and docker daemon connectivity:
 ```bash
 make prereqs
 ```
-Required tools: `docker` (daemon running), `kind`, `kubectl`, `kubeconform`, `shellcheck`, `go`, `python3` (with `pyyaml`), `git`, `curl`, `jq`, `yamllint`, `actionlint`, `hadolint`, and `gitleaks`.
+Each target checks only what it uses (`scripts/check-prereqs.sh lint|test|demo`); `make prereqs` checks all of them:
+
+- `make lint`: `go`, `golangci-lint` (v2), `shellcheck`, `yamllint`, `hadolint`, `actionlint`, `kubeconform`
+- `make test`: `go`, `python3` (with `pyyaml`), `kubeconform`, `shellcheck`, `gitleaks`
+- `make demo`: `docker` (daemon running), `kind`, `kubectl`, `git`, `curl`, `python3`
+
+`kind`, `kubectl` and `docker` are not needed for lint or test.
 
 ### Run Offline Tests
 
@@ -161,7 +167,8 @@ make clean
 ├── .gitignore                          # Exclusions for build artifacts, temp files, and .demo/
 ├── .gitleaks.toml                      # Gitleaks rule configuration
 ├── .hadolint.yaml                      # Hadolint Dockerfile linter configuration
-├── .tool-versions                      # Pinned CLI tool versions (go, python, kubectl, kind)
+├── .golangci.yml                       # golangci-lint v2 config (CI and local version pinned to 2.13.2)
+├── .tool-versions                      # Pinned CLI tool versions (go, python, kubectl, kind, golangci-lint)
 ├── .yamllint                           # Yamllint configuration with relaxed line lengths
 ├── LICENSE                             # MIT license
 ├── Makefile                            # Automation targets: help, prereqs, lint, test, demo, clean

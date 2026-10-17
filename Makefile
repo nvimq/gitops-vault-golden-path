@@ -3,15 +3,18 @@ SHELL := /usr/bin/env bash
 
 CLUSTER_NAME := gitops-vault
 
-.PHONY: help prereqs lint test demo clean
+.PHONY: help prereqs prereqs-lint prereqs-test prereqs-demo lint test demo clean
 
 help: ## Show available Makefile targets
 	@awk -F ':.*## ' '/^[a-zA-Z0-9_-]+:.*## / { printf "%s - %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-prereqs: ## Check all required tools and runtime dependencies
-	@./scripts/check-prereqs.sh
+prereqs: ## Check every tool used by lint, test and demo
+	@./scripts/check-prereqs.sh all
 
-lint: ## Run code, script, manifest, and workflow linters
+prereqs-lint prereqs-test prereqs-demo: prereqs-%:
+	@./scripts/check-prereqs.sh $*
+
+lint: prereqs-lint ## Run code, script, manifest, and workflow linters
 	@echo "==> Running go vet..."
 	@(cd app && go vet ./...)
 	@echo "==> Running golangci-lint..."
@@ -36,11 +39,11 @@ lint: ## Run code, script, manifest, and workflow linters
 		examples/order-service/k8s/*.yaml
 	@echo "==> Lint complete: all linters passed."
 
-test: prereqs ## Run offline test suite (manifests, shellcheck, Go unit tests, generator, gitleaks)
+test: prereqs-test ## Run offline test suite (manifests, shellcheck, Go unit tests, generator, gitleaks)
 	@echo "==> Running offline test suite..."
 	@./tests/static-checks.sh
 
-demo: prereqs ## Provision kind cluster, install ArgoCD, bootstrap root app, verify dynamic Vault secrets, and demonstrate rollback
+demo: prereqs-demo ## Provision kind cluster, install ArgoCD, bootstrap root app, verify dynamic Vault secrets, and demonstrate rollback
 	@echo "==> Starting GitOps Vault end-to-end demo..."
 	@./scripts/bootstrap.sh
 	@echo ""
