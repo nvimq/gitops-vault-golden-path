@@ -1,13 +1,20 @@
 name: Set up tools
-description: Install Go, Python and the linters used by make lint, make test and make demo
+description: Install the tools needed by make lint and make test, or by make demo
+
+inputs:
+  profile:
+    description: "lint-test installs Go, Python packages and linters. demo installs kind and kubectl."
+    required: false
+    default: lint-test
 
 runs:
   using: composite
   steps:
     - name: Set up Go
+      if: inputs.profile == 'lint-test'
       uses: actions/setup-go@v5
       with:
-        go-version: '1.24'
+        go-version: '1.27.1'
         cache-dependency-path: app/go.sum
 
     - name: Set up Python
@@ -16,6 +23,7 @@ runs:
         python-version: '3.12'
 
     - name: Install dependencies and linters
+      if: inputs.profile == 'lint-test'
       shell: bash
       run: |
         pip install pyyaml yamllint
@@ -33,10 +41,29 @@ runs:
         curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash
         sudo mv actionlint /usr/local/bin/actionlint
 
-        # Install golangci-lint
-        curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b "$(go env GOPATH)/bin" v1.64.6
+        # Install golangci-lint v2
+        curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b "$(go env GOPATH)/bin" v2.13.2
         echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
         # Install gitleaks
         GITLEAKS_VER="8.24.0"
         curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VER}/gitleaks_${GITLEAKS_VER}_linux_x64.tar.gz" | sudo tar -xz -C /usr/local/bin gitleaks
+
+    - name: Install pyyaml for the demo scripts
+      if: inputs.profile == 'demo'
+      shell: bash
+      run: pip install pyyaml
+
+    - name: Install kind
+      if: inputs.profile == 'demo'
+      shell: bash
+      run: |
+        sudo curl -sSL -o /usr/local/bin/kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+        sudo chmod +x /usr/local/bin/kind
+        kind version
+
+    - name: Install kubectl
+      if: inputs.profile == 'demo'
+      uses: azure/setup-kubectl@v4
+      with:
+        version: 'v1.37.0'

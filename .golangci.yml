@@ -1,0 +1,5 @@
+# golangci-lint v2 configuration (the CI and local version are pinned to v2.13.2).
+version: "2"
+
+linters:
+  default: standard
