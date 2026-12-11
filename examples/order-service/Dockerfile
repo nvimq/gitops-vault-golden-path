@@ -3,7 +3,7 @@ FROM golang:alpine AS builder
 WORKDIR /src
 
 COPY go.mod go.sum* ./
-RUN [ -f go.mod ] && go mod download || true
+RUN if [ -f go.mod ]; then go mod download; fi
 
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /src/app ./...
